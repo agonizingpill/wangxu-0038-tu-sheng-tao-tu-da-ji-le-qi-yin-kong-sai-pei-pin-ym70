@@ -6,12 +6,14 @@ from psycopg.types.json import Jsonb
 from core.errors import DomainError
 from core.jobs import enqueue
 from domain.harmonic_fit import fit
+from domain.recalls import assert_fit_allowed
 from domain.sessions import working
 from domain.tones import TrialKind, list_tones
 
 
 def queue(conn, code):
-    working(conn, code)
+    found, _, _ = working(conn, code)
+    assert_fit_allowed(conn, found)
     return enqueue(conn, "fit_harmonics", {"code": code})
 
 
@@ -23,10 +25,11 @@ def record(conn, code, fit_id):
 
 
 def calculate(conn, code):
-    _, frame, _ = working(conn, code)
+    found, frame, _ = working(conn, code)
+    assert_fit_allowed(conn, found)
     rows = [row for row in list_tones(conn, code) if row["kind"] == TrialKind.PROBE]
     depth, hz, metrics = fit(rows, frame["target_hz"])
-    digest = sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+    digest = sha256(json.dumps(rows, sort_keys=True, default=str).encode()).hexdigest()
     return conn.execute(
         "INSERT INTO harmonic_fits(session_code,target_hz,recommended_depth,predicted_hz,training_digest,metrics,last_probe) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *",

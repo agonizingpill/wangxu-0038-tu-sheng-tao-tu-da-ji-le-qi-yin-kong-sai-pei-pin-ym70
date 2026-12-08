@@ -4,6 +4,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 from core.errors import DomainError
 from domain.inventory import Ref
+from domain.recalls import assert_tone_allowed
 from domain.sessions import working
 
 
@@ -26,7 +27,8 @@ def list_tones(conn, code):
 
 
 def record(conn, code, body):
-    _, _, plug = working(conn, code)
+    found, _, plug = working(conn, code)
+    assert_tone_allowed(conn, found, body.kind.value, body.depth_mm)
     if body.depth_mm > plug["stroke_mm"]:
         raise DomainError(409, "Test insertion exceeds the stopper travel")
     if not body.f1 < body.f2 < body.f3:

@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from core.errors import DomainError
 from domain.inventory import Ref, body, stopper
+from domain.recalls import assert_open_allowed
 
 
 class SessionInput(BaseModel):
@@ -36,5 +37,6 @@ def working(conn, code):
 
 def open_bench(conn, form, actor):
     check_stock(conn, form.body_code, form.stopper_code)
+    assert_open_allowed(conn, form.stopper_code)
     return conn.execute("INSERT INTO fitting_sessions VALUES (%s,%s,%s,%s) RETURNING *",
                         (form.code, form.body_code, form.stopper_code, actor)).fetchone()

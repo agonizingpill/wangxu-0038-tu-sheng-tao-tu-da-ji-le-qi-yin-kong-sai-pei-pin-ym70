@@ -6,6 +6,7 @@ from psycopg.types.json import Jsonb
 from core.errors import DomainError
 from domain.fit_records import record
 from domain.inventory import Ref
+from domain.recalls import assert_handoff_allowed
 from domain.sessions import working
 from domain.tones import TrialKind, list_tones
 
@@ -24,6 +25,7 @@ def inspect(conn, code):
 
 def sign(conn, code, body, actor):
     session, frame, _ = working(conn, code)
+    assert_handoff_allowed(conn, session)
     if session["opened_by"] == actor:
         raise DomainError(409, "A second workshop member must accept the tuning set")
     fit = record(conn, code, body.fit_id)

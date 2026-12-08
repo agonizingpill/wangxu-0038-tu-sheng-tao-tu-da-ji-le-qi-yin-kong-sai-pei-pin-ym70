@@ -20,6 +20,8 @@ class StopperInput(BaseModel):
     diameter_mm: float = Field(ge=4, le=40)
     stroke_mm: float = Field(ge=1, le=30)
     compound: str = Field(min_length=2, max_length=56)
+    # Older stock entered before batch bookkeeping leaves this empty.
+    batch_ref: Ref | None = None
 
 
 def body(conn, code, *, lock=False):
@@ -44,5 +46,7 @@ def add_body(conn, form):
 
 
 def add_stopper(conn, form):
-    return conn.execute("INSERT INTO tuning_stoppers VALUES (%s,%s,%s,%s) RETURNING *",
-                        (form.code, form.diameter_mm, form.stroke_mm, form.compound)).fetchone()
+    return conn.execute(
+        "INSERT INTO tuning_stoppers(code,diameter_mm,stroke_mm,compound,batch_ref) "
+        "VALUES (%s,%s,%s,%s,%s) RETURNING *",
+        (form.code, form.diameter_mm, form.stroke_mm, form.compound, form.batch_ref)).fetchone()
